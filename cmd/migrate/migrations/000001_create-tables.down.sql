@@ -1,0 +1,3 @@
+DROP TABLE IF EXISTS score_jobs;
+DROP TABLE IF EXISTS submissions;
+DROP TABLE IF EXISTS simulations;

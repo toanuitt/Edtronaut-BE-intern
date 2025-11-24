@@ -1,0 +1,18 @@
+# Application Configuration
+app:
+  addr: ":8080"
+  external_url: "localhost:8080"
+
+# Database Configuration
+database:
+  addr: "postgres://admin:adminpassword@localhost:5432/admin?sslmode=disable"
+  max_open_conns: 30
+  max_idle_conns: 30
+  max_idle_time: "15m"
+
+# Redis Configuration
+redis:
+  addr: "localhost:6379"
+  password: ""
+  db: 0
+  enabled: true

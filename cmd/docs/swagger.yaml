@@ -1,0 +1,255 @@
+basePath: /v1
+definitions:
+  main.ErrorResponse:
+    properties:
+      error:
+        type: string
+    type: object
+  main.createSubmissionRequest:
+    properties:
+      learner_id:
+        example: 1b4e28ba-2fa1-11d2-883f-0016d3cca427
+        type: string
+      simulation_id:
+        example: 9f3e9a8a-8c9e-4cf1-9aa0-6d4f57c5d1a2
+        type: string
+    required:
+    - learner_id
+    - simulation_id
+    type: object
+  main.scoreJobRequest:
+    properties:
+      learner_id:
+        type: string
+      simulation_id:
+        type: string
+      submission_data:
+        additionalProperties: true
+        type: object
+    required:
+    - learner_id
+    - simulation_id
+    - submission_data
+    type: object
+  main.scoreJobResponse:
+    properties:
+      job_id:
+        type: string
+      status:
+        type: string
+    type: object
+  main.submissionResponse:
+    properties:
+      status:
+        type: string
+      submission_id:
+        type: string
+    type: object
+info:
+  contact:
+    email: support@swagger.io
+    name: API Support
+    url: http://www.swagger.io/support
+  description: Assessment Engine
+  license:
+    name: Apache 2.0
+    url: http://www.apache.org/licenses/LICENSE-2.0.html
+  termsOfService: http://swagger.io/terms/
+  title: Async Scoring Engine API
+  version: "1.0"
+paths:
+  /health:
+    get:
+      description: Healthcheck endpoint
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: ok
+          schema:
+            type: string
+      summary: Healthcheck
+      tags:
+      - ops
+  /score-jobs:
+    post:
+      consumes:
+      - application/json
+      description: Create a submission, finalize it and enqueue a scoring job for
+        async processing.
+      parameters:
+      - description: Score Job Request
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/main.scoreJobRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.scoreJobResponse'
+        "400":
+          description: Invalid payload or IDs
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+      summary: Create a scoring job
+      tags:
+      - scoring
+  /score-jobs/{id}:
+    get:
+      description: Get scoring job status and result (score, feedback or error) by
+        job ID.
+      parameters:
+      - description: Score Job ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: job_id, status, and optionally score, feedback, error
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Invalid job id
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "404":
+          description: Job not found
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+      summary: Get scoring job status
+      tags:
+      - scoring
+  /submissions:
+    post:
+      consumes:
+      - application/json
+      description: Create a submission for a learner starting a simulation
+      parameters:
+      - description: Submission payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/main.createSubmissionRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/main.submissionResponse'
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "500":
+          description: Server error
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+      summary: Create a new submission
+      tags:
+      - Submissions
+  /submissions/{submission_id}:
+    patch:
+      consumes:
+      - application/json
+      description: Save or update submission progress (autosave/manual save). Does
+        NOT finalize submission.
+      parameters:
+      - description: Submission ID
+        in: path
+        name: submission_id
+        required: true
+        type: string
+      - description: Arbitrary JSON payload
+        in: body
+        name: data
+        required: true
+        schema:
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.submissionResponse'
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "404":
+          description: Submission not found
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "409":
+          description: Submission already submitted
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "500":
+          description: Server error
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+      summary: Update submission progress
+      tags:
+      - Submissions
+  /submissions/{submission_id}/submit:
+    post:
+      consumes:
+      - application/json
+      description: Mark a submission as SUBMITTED and trigger scoring job enqueue
+      parameters:
+      - description: Submission ID
+        in: path
+        name: submission_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.submissionResponse'
+        "400":
+          description: Invalid submission_id
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "404":
+          description: Submission not found
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "409":
+          description: Submission already submitted
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "500":
+          description: Server error
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+      summary: Finalize submission
+      tags:
+      - Submissions
+securityDefinitions:
+  ApiKeyAuth:
+    description: Provide a valid API key or Bearer token in the Authorization header.
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"
